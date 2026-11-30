@@ -1,0 +1,30 @@
+XE MINIMAL GALLERY — PRIVATE ALBUMS (R2 ONLY; NO STORAGE BALANCE PANEL)
+
+FEATURES
+- Album portfolio front page with separate album cards.
+- Admin creates each album with a display name, custom share ID (slug), and password.
+- Each album has its own share URL: https://YOUR-SITE/?album=CUSTOM-ID
+- Visitors see the album name and must enter the album password before photos are returned.
+- Passwords are stored as salted scrypt hashes, never as plain text.
+- Album access tokens expire after 2 hours and are scoped to one album.
+- Admin can upload multiple photos into a selected album, edit captions, delete individual photos, or delete an album and its cloud photos.
+- Photos are stored in the single configured Cloudflare R2 bucket under gallery/ keys.
+
+DEPLOY
+1. Back up the existing Supabase database and R2 bucket.
+2. Replace the GitHub Pages frontend files with this ZIP's root files. Keep index.html, studio.html, config.js and assets/ at repository root.
+3. Deploy backend/ to the existing Render service (Root Directory backend, Build npm install, Start npm start). Keep existing R2 and Supabase secrets in Render. R2 region is set internally to auto.
+4. In Supabase SQL Editor, run backend/supabase-albums-migration.sql. This creates gallery_albums and gallery_album_photos. It does not delete existing gallery tables or photo rows.
+5. Confirm ALLOWED_ORIGIN includes the exact GitHub Pages origin.
+6. Deploy Render, then GitHub Pages.
+7. Open studio.html, sign in, create an album, then manage it and upload test photos.
+8. Copy the generated album link. Send the link and password separately to the intended family.
+
+SECURITY NOTES
+- Album IDs/slugs are identifiers, not secrets. The password is the access control.
+- Do not send the password in the same message as the link if you want better separation.
+- Album listing shows names and cover thumbnails; photos are only returned after password unlock. If even album names/covers must be private, ask for the private-index variant.
+- R2 object access remains private; the API issues short-lived signed URLs after album authentication.
+- No automatic expiry is configured.
+- The package needs live integration testing after deployment.
+- The previous single-gallery photos remain in the legacy gallery_photos table and are not automatically converted into albums.

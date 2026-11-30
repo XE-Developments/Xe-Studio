@@ -1,0 +1,74 @@
+XE MINIMAL GALLERY — CLOUDFLARE R2 ONLY
+
+This build uses ONE Cloudflare R2 bucket: xe-wedding-studio. No Backblaze client, no B2_REGION, no second bucket, no overflow routing. The backend S3 region is fixed to auto and the endpoint is built from R2_ACCOUNT_ID.
+
+A. CREATE THE BUCKET
+1. Sign in at https://dash.cloudflare.com/
+2. Open Storage & databases > R2 Object Storage.
+3. Complete R2 activation checkout if prompted; review any payment authorization before confirming.
+4. Create one bucket named xe-wedding-studio.
+5. Select Standard storage class and Automatic location if offered.
+6. Keep the bucket private.
+
+B. CREATE API CREDENTIALS
+1. R2 Overview > Manage R2 API Tokens > Create API token.
+2. Choose Object Read & Write.
+3. Restrict to specific buckets and select xe-wedding-studio only.
+4. Create the token and securely save Access Key ID and Secret Access Key.
+5. Copy Cloudflare Account ID. Endpoint format: https://ACCOUNT_ID.r2.cloudflarestorage.com
+6. Do not send credentials in chat or put them in GitHub.
+
+C. SUPABASE
+New database: run backend/supabase-schema.sql.
+Existing database: back up first, then read backend/r2-existing-database-migration.sql. It updates all gallery rows to r2 ONLY AFTER you have copied every original and thumbnail object into xe-wedding-studio using the same object keys. This package does not migrate/copy files from another provider. If you have no existing photos, or your existing keys already point to objects in R2, run the migration.
+
+D. RENDER
+Root Directory: backend
+Build Command: npm install
+Start Command: npm start
+
+Set these Environment variables:
+NODE_ENV=production
+ALLOWED_ORIGIN=https://xe-developments.github.io
+ADMIN_USERNAME=your-admin-username
+ADMIN_PASSWORD=your-strong-admin-password
+JWT_SECRET=at-least-40-random-characters
+SUPABASE_URL=your-project-url
+SUPABASE_SERVICE_ROLE_KEY=your-server-side-service-role-secret
+R2_ACCOUNT_ID=your-cloudflare-account-id
+R2_ACCESS_KEY_ID=your-r2-access-key-id
+R2_SECRET_ACCESS_KEY=your-r2-secret-access-key
+R2_BUCKET=xe-wedding-studio
+MAX_FILE_SIZE_MB=100
+MIN_IMAGE_PIXELS=6000000
+
+Remove these old variables from Render if present: B2_ENDPOINT, B2_REGION, B2_BUCKET, B2_KEY_ID, B2_APPLICATION_KEY. Also remove any placeholder variable whose value is YOUR_REGION. No R2_REGION or AWS_REGION variable is required.
+
+E. GITHUB PAGES
+1. Keep index.html, studio.html, config.js and assets/ at repository root.
+2. In config.js replace YOUR-RENDER-SERVICE with your actual Render service URL, without trailing slash.
+3. Push files to GitHub. Settings > Pages > Deploy from a branch > main > /(root).
+4. Public URL: https://xe-developments.github.io/xe-minimal-gallery/
+5. Admin URL: https://xe-developments.github.io/xe-minimal-gallery/studio.html
+
+F. TEST
+1. Open Render /health; expect {"ok":true}.
+2. Open Render /api/status; it should say Cloudflare R2 single bucket + Supabase.
+3. Select multiple disposable photos in one go; the admin uploads them in groups of 10 with no fixed total photo-count cap. Each photo must be at least 6 MP and no larger than 100 MB.
+4. Confirm original under gallery/ and thumbnail under gallery/thumbs/ in R2.
+5. Test gallery display, download, replace, individual deletion and Delete All with disposable photos only. Delete All removes objects only under gallery/ in xe-wedding-studio, plus gallery rows in Supabase.
+
+IMPORTANT
+- Existing photo objects must be physically present in R2 under the same keys before their rows are changed to r2. SQL alone does not migrate image files.
+- This package has passed a local JavaScript syntax check only. It has not been deployed or tested against your accounts.
+- Keep all secrets in Render Environment, never GitHub.
+- Review current Cloudflare pricing and your billing settings. R2's free allowance does not prevent charges for usage above included limits.
+
+GALLERY LAYOUT AND UPLOAD CAPACITY
+- The photo grid uses thin 2 px white separators between images, matching the supplied reference collage.
+- The admin picker has no fixed total photo-count limit. It sends groups of up to 10 photos sequentially to avoid one oversized request.
+- Each image still has a 100 MB maximum and 6 MP minimum. Hosting disk, request time, network reliability, and available R2 storage remain practical limits; this is not infinite storage.
+
+
+ADMIN CLOUD STORAGE BALANCE
+After signing into studio.html, the Cloud storage balance panel reads the configured R2 bucket and shows total bytes used, object count, and an estimated remaining amount against 10 GB. It refreshes when the admin page loads and after gallery actions. This is bucket-level usage, not the official Cloudflare billing meter. The free storage allowance is shared at account level across all R2 buckets.
